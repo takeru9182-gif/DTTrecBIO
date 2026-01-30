@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>ABA（DTT）記録ツール（修正版）</title>
+  <style>
+    :root{ --bg:#0b0c10; --card:#121420; --muted:#aab1c2; --text:#eef1ff; --accent:#5ac8fa; --good:#1ee38a; --bad:#ff5a7a; --warn:#ffd166; }
+    *{ box-sizing:border-box; }
+    body{ margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif; background:linear-gradient(180deg,#0b0c10,#07080c); color:var(--text); }
+    a{ color:var(--accent); }
+    .app{ max-width:1100px; margin:0 auto; padding:14px 14px 80px; }
+    header{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 4px 16px; }
+    header h1{ font-size:18px; margin:0; letter-spacing:.3px; }
+    header .sub{ color:var(--muted); font-size:12px; }
+    nav{ position:sticky; top:0; z-index:50; background:rgba(11,12,16,.86); backdrop-filter: blur(10px); border-bottom:1px solid rgba(255,255,255,.08); }
+    .tabs{ display:flex; gap:8px; overflow:auto; padding:10px 14px; margin:0 calc(50% - 50vw); }
+    .tab{ white-space:nowrap; border:1px solid rgba(255,255,255,.10); background:rgba(18,20,32,.65); color:var(--text); padding:8px 10px; border-radius:999px; font-size:13px; cursor:pointer; user-select:none; }
+    .tab.active{ border-color:rgba(90,200,250,.65); box-shadow:0 0 0 2px rgba(90,200,250,.15) inset; }
+    .grid{ display:grid; gap:12px; }
+    @media(min-width:920px){ .grid.cols2{ grid-template-columns:1.1fr .9fr; } .grid.cols3{ grid-template-columns:repeat(2,1fr); } }
+    .card{ background:rgba(18,20,32,.85); border:1px solid rgba(255,255,255,.08); border-radius:18px; padding:14px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+    .card h2{ font-size:14px; margin:0 0 10px; color:#dfe5ff; }
+    .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; }
+    .field{ flex:1; min-width:180px; }
+    label{ display:block; font-size:12px; color:var(--muted); margin:0 0 6px; }
+    input,select,textarea{ width:100%; padding:10px 10px; border-radius:12px; border:1px solid rgba(255,255,255,.12); background:rgba(5,6,10,.55); color:var(--text); outline:none; }
+    textarea{ min-height:76px; resize:vertical; }
+    input:focus,select:focus,textarea:focus{ border-color:rgba(90,200,250,.75); box-shadow:0 0 0 3px rgba(90,200,250,.15); }
+    .btn{ border:1px solid rgba(255,255,255,.10); background:rgba(5,6,10,.40); color:var(--text); padding:10px 12px; border-radius:14px; cursor:pointer; user-select:none; }
+    .btn:hover{ border-color:rgba(255,255,255,.18); }
+    .btn.primary{ background:rgba(90,200,250,.18); border-color:rgba(90,200,250,.35); }
+    .btn.good{ background:rgba(30,227,138,.16); border-color:rgba(30,227,138,.35); }
+    .btn.bad{ background:rgba(255,90,122,.16); border-color:rgba(255,90,122,.35); }
+    .btn.warn{ background:rgba(255,209,102,.12); border-color:rgba(255,209,102,.35); }
+    .btn.small{ padding:7px 9px; border-radius:12px; font-size:12px; }
+    .muted{ color:var(--muted); }
+    .kpi{ display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+    .kpi .item{ background:rgba(5,6,10,.35); border:1px solid rgba(255,255,255,.08); border-radius:14px; padding:10px; }
+    .kpi .num{ font-size:18px; font-weight:700; margin-top:4px; }
+    .pill{ display:inline-flex; align-items:center; gap:6px; padding:6px 9px; border:1px solid rgba(255,255,255,.10); border-radius:999px; font-size:12px; background:rgba(5,6,10,.35); }
+    .pill.good{ border-color:rgba(30,227,138,.35); }
+    .pill.bad{ border-color:rgba(255,90,122,.35); }
+    .trialBar{ display:flex; gap:10px; flex-wrap:wrap; }
+    .trialBtn{ flex:1; min-width:150px; padding:14px 12px; font-size:14px; border-radius:16px; }
+    .trialSeq{ background:rgba(5,6,10,.35); border:1px solid rgba(255,255,255,.08); border-radius:14px; padding:10px; min-height:44px; overflow:auto; }
+    .trialToken{ display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:10px; margin:2px 4px 2px 0; font-weight:800; }
+    .trialToken.plus{ background:rgba(30,227,138,.18); border:1px solid rgba(30,227,138,.35); }
+    .trialToken.minus{ background:rgba(255,90,122,.18); border:1px solid rgba(255,90,122,.35); }
+    .trialToken.p{ background:rgba(255,209,102,.14); border:1px solid rgba(255,209,102,.35); }
+    .progressWrap{ display:flex; gap:10px; align-items:center; }
+    .progress{ flex:1; height:10px; border-radius:999px; background:rgba(255,255,255,.08); overflow:hidden; border:1px solid rgba(255,255,255,.08); }
+    .progress > div{ height:100%; width:0%; background:rgba(90,200,250,.75); }
+    table{ width:100%; border-collapse:separate; border-spacing:0; overflow:hidden; border-radius:14px; border:1px solid rgba(255,255,255,.08); }
+    th,td{ padding:10px 10px; text-align:left; font-size:12px; border-bottom:1px solid rgba(255,255,255,.06); vertical-align:top; }
+    th{ color:#dfe5ff; background:rgba(5,6,10,.35); position:sticky; top:0; }
+    tr:last-child td{ border-bottom:none; }
+    .right{ text-align:right; }
+    .hide{ display:none !important; }
+    @media print{
+      body{ background:#fff; color:#000; }
+      nav, header .sub, .no-print{ display:none !important; }
+      .app{ max-width:none; padding:0; }
+      .card{ box-shadow:none; border:1px solid #ddd; background:#fff; color:#000; }
+      input,select,textarea,.btn{ display:none !important; }
+      table,th,td{ border-color:#ddd; }
+      th{ background:#f5f5f5; color:#000; }
+      .muted{ color:#333; }
+    }
+  /* ===== Premium Light theme (default) overrides ===== */
+:root{
+  --bg:#f6f7fb;
+  --card:#ffffff;
+  --muted:#556070;
+  --text:#111827;
+  --accent:#2563eb; /* premium blue */
+  --good:#10b981;
+  --bad:#ef4444;
+  --warn:#f59e0b;
+}
+
+/* Page */
+body{
+  background: radial-gradient(1200px 600px at 20% -10%, rgba(37,99,235,.08), transparent 55%),
+              radial-gradient(900px 500px at 95% 0%, rgba(16,185,129,.06), transparent 55%),
+              var(--bg) !important;
+  color:var(--text) !important;
+}
+.app{ padding-top:12px !important; }
+header h1{ font-size:19px !important; font-weight:750 !important; letter-spacing:.2px !important; }
+header .sub{ color:var(--muted) !important; }
+
+/* Top nav */
+nav{
+  background: rgba(255,255,255,.86) !important;
+  backdrop-filter: blur(12px) !important;
+  border-bottom:1px solid rgba(17,24,39,.08) !important;
+}
+.tabs{ padding:10px 14px !important; }
+.tab{
+  background: rgba(255,255,255,.9) !important;
+  border-color: rgba(17,24,39,.10) !important;
+  color: rgba(17,24,39,.88) !important;
+  box-shadow: 0 6px 16px rgba(17,24,39,.06) !important;
+}
+.tab.active{
+  border-color: rgba(37,99,235,.35) !important;
+  box-shadow: 0 0 0 3px rgba(37,99,235,.10) inset, 0 10px 22px rgba(37,99,235,.10) !important;
+}
+
+/* Cards */
+.card{
+  background: var(--card) !important;
+  border-color: rgba(17,24,39,.10) !important;
+  box-shadow: 0 14px 34px rgba(17,24,39,.10) !important;
+  border-radius:22px !important;
+}
+.card h2{ color: rgba(17,24,39,.90) !important; letter-spacing:.2px !important; }
+
+/* Muted text */
+.muted{ color:var(--muted) !important; }
+
+/* Inputs */
+input,select,textarea{
+  background:#ffffff !important;
+  color:var(--text) !important;
+  border-color: rgba(17,24,39,.14) !important;
+}
+input:focus,select:focus,textarea:focus{
+  border-color: rgba(37,99,235,.55) !important;
+  box-shadow:0 0 0 3px rgba(37,99,235,.14) !important;
+}
+
+/* Buttons */
+.btn{
+  background: rgba(17,24,39,.04) !important;
+  border-color: rgba(17,24,39,.12) !important;
+  color: rgba(17,24,39,.90) !important;
+}
+.btn:hover{ border-color: rgba(17,24,39,.22) !important; }
+.btn.primary{ background: rgba(37,99,235,.12) !important; border-color: rgba(37,99,235,.30) !important; }
+.btn.good{ background: rgba(16,185,129,.12) !important; border-color: rgba(16,185,129,.28) !important; }
+.btn.bad{ background: rgba(239,68,68,.10) !important; border-color: rgba(239,68,68,.28) !important; }
+.btn.warn{ background: rgba(245,158,11,.12) !important; border-color: rgba(245,158,11,.30) !important; }
+
+/* Pills */
+.pill{
+  background: rgba(255,255,255,.9) !important;
+  border-color: rgba(17,24,39,.12) !important;
+  color: rgba(17,24,39,.88) !important;
+}
+.pill.good{ border-color: rgba(16,185,129,.30) !important; }
+.pill.bad{ border-color: rgba(239,68,68,.30) !important; }
+
+/* Home summary KPI boxes (the “gray area”) */
+.kpi .item{
+  background: linear-gradient(180deg, rgba(37,99,235,.06), rgba(255,255,255,1)) !important;
+  border: 1px solid rgba(37,99,235,.12) !important;
+  box-shadow: 0 10px 24px rgba(17,24,39,.08) !important;
+}
+.kpi .num{ color: rgba(17,24,39,.92) !important; }
+
+/* Trial / progress / table */
+.trialSeq{ background: rgba(17,24,39,.03) !important; border-color: rgba(17,24,39,.10) !important; }
+.progress{ background: rgba(17,24,39,.06) !important; border-color: rgba(17,24,39,.10) !important; }
+table{ border-color: rgba(17,24,39,.10) !important; }
+th{ background: rgba(17,24,39,.03) !important; color: rgba(17,24,39,.92) !important; }
+td,th{ border-bottom-color: rgba(17,24,39,.08) !important; }
+canvas#chart{ background:#ffffff !important; border-color: rgba(17,24,39,.10) !important; }
+/* ===== End Premium Light theme ===== */
+/* ===== Records table: make "並び" (1〜10) easy to read ===== */
+.seqGrid{
+  display:grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap:6px;
+  align-items:stretch;
+}
+.seqCell{
+  border:1px solid rgba(17,24,39,.14);
+  border-radius:12px;
+  padding:6px 4px 7px;
+  background: rgba(255,255,255,.9);
+  box-shadow: 0 8px 18px rgba(17,24,39,.06);
+  text-align:center;
+  line-height:1;
+}
+.seqIdx{
+  font-size:10px;
+  color: rgba(85,96,112,.95);
+  margin-bottom:6px;
+  letter-spacing:.1px;
+}
+.seqMark{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  height:22px;
+  border-radius:10px;
+  font-weight:800;
+  font-size:13px;
+  border:1px solid rgba(17,24,39,.10);
+}
+.seqMark.plus{ background: rgba(16,185,129,.12); border-color: rgba(16,185,129,.25); color: rgba(6,95,70,.95); }
+.seqMark.minus{ background: rgba(239,68,68,.10); border-color: rgba(239,68,68,.25); color: rgba(127,29,29,.95); }
+.seqMark.p{ background: rgba(245,158,11,.12); border-color: rgba(245,158,11,.28); color: rgba(120,53,15,.95); }
+.seqMark.empty{ background: rgba(17,24,39,.04); border-color: rgba(17,24,39,.10); color: rgba(85,96,112,.75); font-weight:700; }
+/* On narrow screens, allow wrapping to 2 rows of 5 for readability */
+@media(max-width:520px){
+  .seqGrid{ grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+/* ===== End records "並び" ===== */
+/* ===== Home: latest-by-student cards readability ===== */
+.latestCard{
+  margin:10px 0;
+  padding:12px;
+  border:1px solid rgba(17,24,39,.10);
+  border-radius:18px;
+  background: linear-gradient(180deg, rgba(37,99,235,.05), rgba(255,255,255,1));
+  box-shadow: 0 12px 28px rgba(17,24,39,.08);
+}
+.latestCardHeader{ display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+.latestCardMeta{ color: rgba(85,96,112,.95); font-size:12px; }
+.latestCardLine{ margin-top:8px; color: rgba(55,65,81,.95); }
+/* ===== End home latest cards ===== */
+</style>
+</head>
+<body>
+  <nav>
+    <div class="tabs">
+      <button class="tab active" data-view="home">ホーム</button>
+      <button class="tab" data-view="record">✏️ABA（DTT）記録</button>
+      <button class="tab" data-view="settings">生徒情報・設定</button>
+      <button class="tab" data-view="studentlist">生徒リスト</button>
+      <button class="tab" data-view="history">記録一覧・グラフ</button>
+    </div>
+  </nav>
+
+  <div class="app">
+    <header class="no-print">
+      <div>
+        <h1>ABA（DTT）記録ツール（修正版）</h1>
+</div>
+      <div class="pill">データ保存：ブラウザ内（localStorage）</div>
+    </header>
+
+    <section id="view-home" class="grid cols2">
+      <div class="card">
+        <h2>ホームサマリー</h2>
+        <div class="kpi">
+          <div class="item">
+            <div class="muted">登録生徒数</div>
+            <div class="num" id="kpiStudents">0</div>
+          </div>
+          <div class="item">
+            <div class="muted">記録件数</div>
+            <div class="num" id="kpiRecords">0</div>
+          </div>
+</div>
+        <div style="margin-top:12px" class="muted">
+          ・ブラウザだけで動くローカルアプリです。<br/>
+          ・PC / iPhone / iPad のブラウザから利用できます。<br/>
+          ・バックアップは「生徒情報・設定」からJSONでダウンロードできます。
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>生徒ごとの最新状況</h2>
+        <div id="latestByStudent" class="muted">まだABA（DTT）記録がありません。</div>
+      </div>
+    </section>
+
+    <section id="view-record" class="grid cols2 hide">
+      <div class="card">
+        <h2>✏️ABA（DTT）記録（＋ / － / P）</h2>
+
+        <div class="row">
+          <div class="field">
+            <label>生徒</label>
+            <select id="selStudent"></select>
+          </div>
+          <div class="field">
+            <label>課題</label>
+            <select id="selTask"></select>
+          </div>
+          <div class="field">
+            <label>ターゲット行動</label>
+            <select id="selTarget"></select>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:8px">
+          <div class="field">
+            <label>指示（SD）</label>
+            <input id="sdText" type="text" placeholder="（自動表示）" disabled />
+          </div>
+          <div class="field">
+            <label>講師</label>
+            <select id="selInstructor"></select>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:8px">
+          <div class="field">
+            <label>強化子（1位〜5位）</label>
+            <div class="row">
+              <select id="r1" class="field"></select>
+              <select id="r2" class="field"></select>
+              <select id="r3" class="field"></select>
+              <select id="r4" class="field"></select>
+              <select id="r5" class="field"></select>
+            </div>
+            <div class="muted" style="margin-top:6px">※ 強化子のマスタは「生徒情報・設定」で追加します。</div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:8px">
+          <div class="field" style="max-width:240px">
+            <label>トライアル目標回数</label>
+            <input id="goalCount" type="number" min="1" step="1" value="10"/>
+          </div>
+          <div class="field" style="min-width:220px">
+            <label>セッション日時</label>
+            <input id="sessionTime" type="datetime-local"/>
+          </div>
+        </div>
+
+        <div style="margin-top:10px">
+          <h2 style="margin:10px 0 8px">トライアル入力（＋ / － / P）</h2>
+          <div class="trialBar">
+            <button id="btnPlus" class="btn trialBtn good" type="button">成功（＋）</button>
+            <button id="btnMinus" class="btn trialBtn bad" type="button">失敗（－）</button>
+            <button id="btnP" class="btn trialBtn warn" type="button">P（プロンプト）</button>
+            <button id="btnUndo" class="btn trialBtn" type="button">1つ戻す</button>
+            <button id="btnClearTrials" class="btn trialBtn" type="button">クリア</button>
+          </div>
+
+          <div style="margin-top:10px">
+            <label>今回セッションの並び</label>
+            <div id="trialSeq" class="trialSeq muted">まだ入力はありません。</div>
+          </div>
+
+          <div style="margin-top:10px" class="row">
+            <div class="field">
+              <div class="row" style="align-items:center; justify-content:space-between">
+                <div class="pill" id="ratePill">現在の成功率：0%</div>
+                <div class="muted" id="rateDetail">成功 0 回 / 0 回中</div>
+              </div>
+              <div class="progressWrap" style="margin-top:10px">
+                <div class="muted" id="goalProgText">0 / 10</div>
+                <div class="progress"><div id="goalProgBar"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:10px">
+            <label>メモ（任意）</label>
+            <textarea id="memo" placeholder="例：反応が遅い／強化子2位が効いた／環境要因など"></textarea>
+          </div>
+
+          <div class="row" style="margin-top:10px">
+            <button id="btnSave" class="btn primary" type="button">このABA（DTT）記録を保存</button>
+            <span class="muted" id="saveMsg"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>メモ</h2>
+        <div class="muted">
+          ・この修正版では「プロンプトの種類」は扱いません（使用者の運用前提を尊重）。<br/>
+          ・P（プロンプト）は「プロンプトを用いた試行」として記録します。<br/>
+          ・＋/－/Pの二重反応は <b>pointerup</b> に統一し、さらに <b>二重入力ガード</b> を入れて防止しています。
+        </div>
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,.08);margin:12px 0;">
+        <h2>直近の保存</h2>
+        <div id="lastSaved" class="muted">まだ保存がありません。</div>
+      </div>
+    </section>
+
+    <section id="view-settings" class="grid cols2 hide">
+      <div class="card">
+        <h2>マスタ登録</h2>
+
+        <div class="row">
+          <div class="field">
+            <label>生徒の追加</label>
+            <div class="row">
+              <input id="addStudentName" placeholder="例：山田 太郎" />
+              <button class="btn primary" id="btnAddStudent" type="button">登録</button>
+            </div>
+            <div class="muted" id="studentsList"></div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <div class="field">
+            <label>講師の追加</label>
+            <div class="row">
+              <input id="addInstructorName" placeholder="例：大塚" />
+              <button class="btn primary" id="btnAddInstructor" type="button">登録</button>
+            </div>
+            <div class="muted" id="instructorsList"></div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <div class="field">
+            <label>課題の追加</label>
+            <div class="row">
+              <input id="addTaskName" placeholder="例：マッチング" />
+              <button class="btn primary" id="btnAddTask" type="button">登録</button>
+            </div>
+            <div class="muted" id="tasksList"></div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <div class="field">
+            <label>ターゲット行動の追加（課題ごと）</label>
+            <div class="row">
+              <select id="targetTaskSel" class="field"></select>
+              <input id="addTargetName" class="field" placeholder="例：赤を指さす" />
+            </div>
+            <div class="row" style="margin-top:8px">
+              <input id="addTargetSD" class="field" placeholder="指示（SD）例：『赤はどれ？』" />
+              <button class="btn primary" id="btnAddTarget" type="button">登録</button>
+            </div>
+            <div class="muted" id="targetsList"></div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <div class="field">
+            <label>標的行動の指示（SD）を編集</label>
+            <div class="row">
+              <select id="editTargetTask" class="field"></select>
+              <select id="editTargetName" class="field"></select>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <input id="editTargetSD" class="field" placeholder="空欄で保存すると、SDは未設定になります。" />
+              <button class="btn primary" id="btnSaveSD" type="button">保存</button>
+            </div>
+            <div class="muted" id="editSDMsg"></div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <div class="field">
+            <label>強化子マスタの追加</label>
+            <div class="row">
+              <input id="addReinforcerName" placeholder="例：YouTube 1分" />
+              <button class="btn primary" id="btnAddReinforcer" type="button">登録</button>
+            </div>
+            <div class="muted" id="reinforcersList"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>データのバックアップ / 復元</h2>
+        <div class="muted">
+          ・バックアップはJSON形式です（マスタ・記録・生徒リストを含みます）。<br/>
+          ・復元すると現在のデータを上書きします。
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn primary" id="btnBackup" type="button">バックアップをダウンロード</button>
+          <button class="btn" id="btnReset" type="button">全データ初期化</button>
+        </div>
+
+        <div style="margin-top:12px">
+          <label>復元（JSONを選択）</label>
+          <input id="restoreFile" type="file" accept="application/json" />
+          <div class="row" style="margin-top:8px">
+            <button class="btn primary" id="btnRestore" type="button">復元する</button>
+            <span class="muted" id="restoreMsg"></span>
+          </div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,.08);margin:12px 0;">
+        <h2>注意</h2>
+        <div class="muted">
+          ・この修正版では「プロンプト種類」の保存/表示を行いません。<br/>
+          ・過去バックアップに promptType 等が含まれていても、読み込み時に無視します。
+        </div>
+      </div>
+    </section>
+
+    <section id="view-studentlist" class="grid cols2 hide">
+      <div class="card">
+        <h2>生徒リスト（基本情報）</h2>
+        <div class="muted">生徒ごとの基本情報（学年・タグ・メモ）を管理します（記録とは別保存）。</div>
+        <div class="row" style="margin-top:10px">
+          <div class="field">
+            <label>生徒</label>
+            <select id="profileStudentSel"></select>
+          </div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <div class="field" style="max-width:220px">
+            <label>学年</label>
+            <input id="profileGrade" placeholder="例：小3 / 中1 / 高2" />
+          </div>
+          <div class="field">
+            <label>タグ（カンマ区切り）</label>
+            <input id="profileTags" placeholder="例：不登校, グレーゾーン" />
+          </div>
+        </div>
+        <div style="margin-top:8px">
+          <label>メモ</label>
+          <textarea id="profileMemo" placeholder="例：好みの強化子、配慮事項など"></textarea>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn primary" id="btnSaveProfile" type="button">保存</button>
+          <button class="btn" id="btnClearProfile" type="button">クリア</button>
+          <span class="muted" id="profileMsg"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>生徒一覧（クリックで編集）</h2>
+        <div class="row">
+          <div class="field">
+            <label>生徒フィルタ</label>
+            <select id="studentTableFilter"></select>
+          </div>
+        </div>
+        <div style="margin-top:10px; max-height:420px; overflow:auto;">
+          <table>
+            <thead>
+              <tr><th>生徒</th><th>学年</th><th>タグ</th><th>メモ</th></tr>
+            </thead>
+            <tbody id="studentTableBody">
+              <tr><td colspan="4" class="muted">生徒を登録すると表示されます。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-history" class="grid cols2 hide">
+      <div class="card">
+        <h2>フィルタ</h2>
+        <div class="row">
+          <div class="field">
+            <label>生徒</label>
+            <select id="fStudent"></select>
+          </div>
+          <div class="field">
+            <label>課題</label>
+            <select id="fTask"></select>
+          </div>
+          <div class="field">
+            <label>ターゲット行動</label>
+            <select id="fTarget"></select>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <button class="btn primary" id="btnExportCSV" type="button">CSVエクスポート</button>
+          <button class="btn" id="btnPrint" type="button">PDFレポート（印刷用）</button>
+          <span class="muted" id="exportMsg"></span>
+        </div>
+
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,.08);margin:12px 0;">
+        <h2>成功率の推移グラフ</h2>
+        <canvas id="chart" width="900" height="260" style="width:100%;max-width:100%;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(5,6,10,.35)"></canvas>
+        <div class="muted" style="margin-top:6px">※ フィルタ条件に一致するセッションの成功率（＋ / 〔＋－P〕）を時系列で表示します。</div>
+
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,.08);margin:12px 0;">
+        <h2>簡易分析（どの回でミスが多いか）</h2>
+        <div id="analysis" class="muted">まだデータがありません。</div>
+      </div>
+
+      <div class="card">
+        <h2>記録一覧</h2>
+        <div style="max-height:650px; overflow:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>日時</th>
+                <th>生徒</th>
+                <th>課題</th>
+                <th>ターゲット</th>
+                <th class="right">成功率</th>
+                <th>並び</th>
+                <th>メモ</th>
+                <th class="right">操作</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTbody">
+              <tr><td colspan="8" class="muted">まだデータがありません。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+<script>
+const LS = {
+  students: "dtt_students_v2",
+  instructors: "dtt_instructors_v2",
+  tasks: "dtt_tasks_v2",
+  targets: "dtt_targets_v2",
+  reinforcers: "dtt_reinforcers_v2",
+  records: "dtt_records_v2",
+  profiles: "dtt_student_profiles_v2"
+};
+
+const nowLocalDT = () => {
+  const d = new Date();
+  const pad = n => String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+const uid = () => Math.random().toString(16).slice(2) + Date.now().toString(16);
+
+function loadJSON(key, fallback){
+  try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+  catch(e){ return fallback; }
+}
+function saveJSON(key, value){ localStorage.setItem(key, JSON.stringify(value)); }
+
+function uniqClean(arr){
+  const seen = new Set();
+  return (arr||[])
+    .map(s => (s ?? "").trim())
+    .filter(Boolean)
+    .filter(s => (seen.has(s) ? false : (seen.add(s), true)))
+    .sort((a,b)=>a.localeCompare(b,"ja"));
+}
+
+function setOptions(sel, options, placeholder){
+  sel.innerHTML = "";
+  const ph = document.createElement("option");
+  ph.value = "";
+  ph.textContent = placeholder ?? "選択";
+  sel.appendChild(ph);
+  (options||[]).forEach(v=>{
+    const o=document.createElement("option");
+    o.value=v; o.textContent=v;
+    sel.appendChild(o);
+  });
+}
+
+function safeText(s){ return (s ?? "").toString(); }
+
+function calcRate(trials){
+  const total = (trials||[]).length;
+  if(total === 0) return { rate:0, plus:0, total:0 };
+  const plus = trials.filter(t=>t==="+").length;
+  return { rate: Math.round((plus/total)*1000)/10, plus, total };
+}
+
+let state = {
+  students: uniqClean(loadJSON(LS.students, [])),
+  instructors: uniqClean(loadJSON(LS.instructors, [])),
+  tasks: uniqClean(loadJSON(LS.tasks, [])),
+  targets: loadJSON(LS.targets, {}),
+  reinforcers: uniqClean(loadJSON(LS.reinforcers, [])),
+  records: loadJSON(LS.records, []),
+  profiles: loadJSON(LS.profiles, {})
+};
+
+let currentTrials = [];
+
+const tabs = [...document.querySelectorAll(".tab")];
+const views = {
+  home: document.getElementById("view-home"),
+  record: document.getElementById("view-record"),
+  settings: document.getElementById("view-settings"),
+  studentlist: document.getElementById("view-studentlist"),
+  history: document.getElementById("view-history"),
+};
+function showView(name){
+  tabs.forEach(t=>t.classList.toggle("active", t.dataset.view===name));
+  Object.entries(views).forEach(([k,el])=>el.classList.toggle("hide", k!==name));
+  if(name==="home") renderHome();
+  if(name==="record") renderRecord();
+  if(name==="settings") renderSettings();
+  if(name==="studentlist") renderStudentList();
+  if(name==="history") renderHistory();
+}
+tabs.forEach(t=>t.addEventListener("click", ()=> showView(t.dataset.view)));
+
+const elStudent = document.getElementById("selStudent");
+const elTask = document.getElementById("selTask");
+const elTarget = document.getElementById("selTarget");
+const elInstructor = document.getElementById("selInstructor");
+const sdText = document.getElementById("sdText");
+const goalCount = document.getElementById("goalCount");
+const memo = document.getElementById("memo");
+const sessionTime = document.getElementById("sessionTime");
+const rSels = [document.getElementById("r1"),document.getElementById("r2"),document.getElementById("r3"),document.getElementById("r4"),document.getElementById("r5")];
+
+const trialSeq = document.getElementById("trialSeq");
+const ratePill = document.getElementById("ratePill");
+const rateDetail = document.getElementById("rateDetail");
+const goalProgText = document.getElementById("goalProgText");
+const goalProgBar = document.getElementById("goalProgBar");
+const saveMsg = document.getElementById("saveMsg");
+const lastSaved = document.getElementById("lastSaved");
+
+function getTargetsForTask(task){
+  const arr = state.targets?.[task] ?? [];
+  return arr.map(x=>({name:safeText(x.name).trim(), sd:safeText(x.sd).trim()})).filter(x=>x.name);
+}
+function findSD(task, target){
+  const t = getTargetsForTask(task).find(x=>x.name===target);
+  return t?.sd ?? "";
+}
+
+function renderRecord(){
+  setOptions(elStudent, state.students, "生徒を選択");
+  setOptions(elTask, state.tasks, "課題を選択");
+  setOptions(elInstructor, state.instructors, "講師を選択");
+  rSels.forEach((s,idx)=> setOptions(s, state.reinforcers, `${idx+1}位`));
+  if(!sessionTime.value) sessionTime.value = nowLocalDT();
+
+  const task = elTask.value || (state.tasks[0] ?? "");
+  if(task && !elTask.value) elTask.value = task;
+
+  const targets = getTargetsForTask(elTask.value);
+  setOptions(elTarget, targets.map(t=>t.name), "ターゲット行動を選択");
+  if(targets.length && !elTarget.value) elTarget.value = targets[0].name;
+
+  sdText.value = findSD(elTask.value, elTarget.value) || "（未設定）";
+  renderTrials();
+  renderLastSaved();
+}
+
+function renderTrials(){
+  if(currentTrials.length===0){
+    trialSeq.innerHTML = `<span class="muted">まだ入力はありません。</span>`;
+  }else{
+    trialSeq.innerHTML = currentTrials.map(t=>{
+      const cls = t==="+" ? "plus" : t==="-" ? "minus" : "p";
+      const label = t==="P" ? "P" : t;
+      return `<span class="trialToken ${cls}">${label}</span>`;
+    }).join("");
+  }
+  const {rate, plus, total} = calcRate(currentTrials);
+  ratePill.textContent = `現在の成功率：${rate}%`;
+  rateDetail.textContent = `成功 ${plus} 回 / ${total} 回中`;
+
+  const goal = Math.max(1, parseInt(goalCount.value || "1",10));
+  goalProgText.textContent = `${total} / ${goal}`;
+  const pct = Math.min(100, Math.round((total/goal)*100));
+  goalProgBar.style.width = pct + "%";
+}
+
+elTask.addEventListener("change", ()=>{
+  const targets = getTargetsForTask(elTask.value);
+  setOptions(elTarget, targets.map(t=>t.name), "ターゲット行動を選択");
+  sdText.value = findSD(elTask.value, elTarget.value) || "（未設定）";
+});
+elTarget.addEventListener("change", ()=>{ sdText.value = findSD(elTask.value, elTarget.value) || "（未設定）"; });
+goalCount.addEventListener("input", renderTrials);
+
+/* Fix double press: pointerup + guard */
+let lastPressAt = 0;
+function guardedPress(fn){
+  const now = Date.now();
+  if(now - lastPressAt < 220) return;
+  lastPressAt = now;
+  fn();
+}
+function bindPointerButton(btn, fn){
+  btn.onpointerup = (e)=>{ e.preventDefault(); guardedPress(fn); };
+  btn.onclick = (e)=>{ e.preventDefault(); };
+}
+bindPointerButton(document.getElementById("btnPlus"), ()=>{ currentTrials.push("+"); renderTrials(); });
+bindPointerButton(document.getElementById("btnMinus"), ()=>{ currentTrials.push("-"); renderTrials(); });
+bindPointerButton(document.getElementById("btnP"), ()=>{ currentTrials.push("P"); renderTrials(); });
+
+document.getElementById("btnUndo").addEventListener("click", ()=>{ currentTrials.pop(); renderTrials(); });
+document.getElementById("btnClearTrials").addEventListener("click", ()=>{ currentTrials=[]; renderTrials(); });
+
+document.getElementById("btnSave").addEventListener("click", ()=>{
+  saveMsg.textContent = "";
+  const student = elStudent.value.trim();
+  const task = elTask.value.trim();
+  const target = elTarget.value.trim();
+  const instructor = elInstructor.value.trim();
+  const goal = Math.max(1, parseInt(goalCount.value||"1",10));
+  const dt = sessionTime.value ? new Date(sessionTime.value) : new Date();
+
+  if(!student || !task || !target || !instructor){
+    saveMsg.textContent = "⚠️ 生徒・課題・ターゲット行動・講師を選択してください。";
+    return;
+  }
+  if(currentTrials.length===0){
+    saveMsg.textContent = "⚠️ トライアルが未入力です（＋/－/Pを入れてください）。";
+    return;
+  }
+
+  const reinfs = rSels.map(s=>s.value).filter(Boolean);
+
+  const rec = {
+    id: uid(),
+    createdAt: new Date().toISOString(),
+    sessionAt: dt.toISOString(),
+    student, task, target,
+    sd: findSD(task, target) || "",
+    instructor,
+    reinforcers: reinfs,
+    goal,
+    trials: [...currentTrials],
+    memo: memo.value || ""
+  };
+
+  state.records.unshift(rec);
+  saveJSON(LS.records, state.records);
+  currentTrials = [];
+  memo.value = "";
+  renderTrials();
+  renderHome();
+  renderHistory();
+  renderLastSaved();
+
+  saveMsg.textContent = "✅ 保存しました。";
+  setTimeout(()=>{ saveMsg.textContent=""; }, 1800);
+});
+
+function renderLastSaved(){
+  const r = state.records[0];
+  if(!r){ lastSaved.textContent="まだ保存がありません。"; return; }
+  const {rate} = calcRate(r.trials || []);
+  lastSaved.innerHTML = `
+    <div class="pill">${fmtDT(r.sessionAt)} / ${r.student}</div>
+    <div style="margin-top:8px" class="muted">
+      ${r.task} / ${r.target}（SD：${r.sd ? escapeHtml(r.sd):"未設定"}）<br/>
+      成功率：${rate}%　トライアル：${(r.trials||[]).length}　講師：${r.instructor}
+    </div>
+    ${r.memo ? `<div style="margin-top:8px" class="muted">メモ：${escapeHtml(r.memo)}</div>`:""}
+  `;
+}
+
+
+function addToMaster(key, value){
+  const v = (value ?? "").trim();
+  if(!v) return false;
+  if(state[key].includes(v)) return false;
+  state[key].push(v);
+  state[key] = uniqClean(state[key]);
+  saveJSON(LS[key], state[key]);
+  return true;
+}
+
+function flash(id, msg){
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  setTimeout(()=>{ if(el.textContent===msg) el.textContent=""; }, 1600);
+}
+
+document.getElementById("btnAddStudent").addEventListener("click", ()=>{
+  const ok = addToMaster("students", document.getElementById("addStudentName").value);
+  document.getElementById("addStudentName").value="";
+  renderAll();
+  if(!ok) flash("studentsList","⚠️ 追加できません（空欄/重複）");
+});
+document.getElementById("btnAddInstructor").addEventListener("click", ()=>{
+  const ok = addToMaster("instructors", document.getElementById("addInstructorName").value);
+  document.getElementById("addInstructorName").value="";
+  renderAll();
+  if(!ok) flash("instructorsList","⚠️ 追加できません（空欄/重複）");
+});
+document.getElementById("btnAddTask").addEventListener("click", ()=>{
+  const ok = addToMaster("tasks", document.getElementById("addTaskName").value);
+  document.getElementById("addTaskName").value="";
+  renderAll();
+  if(!ok) flash("tasksList","⚠️ 追加できません（空欄/重複）");
+});
+document.getElementById("btnAddReinforcer").addEventListener("click", ()=>{
+  const ok = addToMaster("reinforcers", document.getElementById("addReinforcerName").value);
+  document.getElementById("addReinforcerName").value="";
+  renderAll();
+  if(!ok) flash("reinforcersList","⚠️ 追加できません（空欄/重複）");
+});
+
+document.getElementById("btnAddTarget").addEventListener("click", ()=>{
+  const task = document.getElementById("targetTaskSel").value;
+  const name = document.getElementById("addTargetName").value.trim();
+  const sd = document.getElementById("addTargetSD").value.trim();
+  if(!task || !name){ flash("targetsList","⚠️ 課題とターゲット名を入力してください"); return; }
+  state.targets[task] = state.targets[task] ?? [];
+  if(state.targets[task].some(t=>t.name===name)){ flash("targetsList","⚠️ 同名ターゲットが既にあります"); return; }
+  state.targets[task].push({name, sd});
+  saveJSON(LS.targets, state.targets);
+  document.getElementById("addTargetName").value="";
+  document.getElementById("addTargetSD").value="";
+  renderAll();
+  flash("targetsList","✅ ターゲットを追加しました");
+});
+
+document.getElementById("btnSaveSD").addEventListener("click", ()=>{
+  const task = document.getElementById("editTargetTask").value;
+  const name = document.getElementById("editTargetName").value;
+  const sd = document.getElementById("editTargetSD").value.trim();
+  if(!task || !name){ flash("editSDMsg","⚠️ 課題と標的行動を選択してください"); return; }
+  const list = state.targets[task] ?? [];
+  const t = list.find(x=>x.name===name);
+  if(!t){ flash("editSDMsg","⚠️ 対象が見つかりません"); return; }
+  t.sd = sd;
+  saveJSON(LS.targets, state.targets);
+  renderAll();
+  flash("editSDMsg","✅ 保存しました");
+});
+
+document.getElementById("editTargetTask").addEventListener("change", ()=>{ syncEditTargetSelectors(); });
+document.getElementById("editTargetName").addEventListener("change", ()=>{
+  const task = document.getElementById("editTargetTask").value;
+  const name = document.getElementById("editTargetName").value;
+  document.getElementById("editTargetSD").value = findSD(task, name);
+});
+
+function renderSettings(){
+  document.getElementById("studentsList").textContent = state.students.length ? `登録済み：${state.students.join(" / ")}` : "まだ登録がありません。";
+  document.getElementById("instructorsList").textContent = state.instructors.length ? `登録済み：${state.instructors.join(" / ")}` : "まだ登録がありません。";
+  document.getElementById("tasksList").textContent = state.tasks.length ? `登録済み：${state.tasks.join(" / ")}` : "まだ登録がありません。";
+  document.getElementById("reinforcersList").textContent = state.reinforcers.length ? `登録済み：${state.reinforcers.join(" / ")}` : "まだ登録がありません。";
+
+  setOptions(document.getElementById("targetTaskSel"), state.tasks, "課題を選択");
+  setOptions(document.getElementById("editTargetTask"), state.tasks, "課題を選択");
+  syncEditTargetSelectors();
+
+  const tTask = document.getElementById("targetTaskSel").value || state.tasks[0] || "";
+  if(tTask && !document.getElementById("targetTaskSel").value) document.getElementById("targetTaskSel").value=tTask;
+  const list = getTargetsForTask(document.getElementById("targetTaskSel").value);
+  document.getElementById("targetsList").textContent = list.length ? `登録済み：${list.map(x=>x.name).join(" / ")}` : "まだ登録がありません（課題を選択すると表示）。";
+}
+
+function syncEditTargetSelectors(){
+  const task = document.getElementById("editTargetTask").value;
+  const list = getTargetsForTask(task);
+  setOptions(document.getElementById("editTargetName"), list.map(x=>x.name), "標的行動を選択");
+  const first = list[0]?.name ?? "";
+  if(first) document.getElementById("editTargetName").value = first;
+  document.getElementById("editTargetSD").value = findSD(task, document.getElementById("editTargetName").value);
+}
+
+document.getElementById("btnBackup").addEventListener("click", ()=>{
+  const payload = {
+    version: "DTT_FIXED_V1",
+    exportedAt: new Date().toISOString(),
+    data: {
+      students: state.students,
+      instructors: state.instructors,
+      tasks: state.tasks,
+      targets: state.targets,
+      reinforcers: state.reinforcers,
+      records: state.records,
+      profiles: state.profiles
+    }
+  };
+  const blob = new Blob([JSON.stringify(payload,null,2)], {type:"application/json"});
+  const a = document.createElement("a");
+  const stamp = new Date().toISOString().slice(0,19).replace(/[:T]/g,"-");
+  a.href = URL.createObjectURL(blob);
+  a.download = `DTT_backup_${stamp}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+document.getElementById("btnRestore").addEventListener("click", async ()=>{
+  const f = document.getElementById("restoreFile").files?.[0];
+  if(!f){ document.getElementById("restoreMsg").textContent="⚠️ ファイルを選択してください"; return; }
+  try{
+    const text = await f.text();
+    const json = JSON.parse(text);
+    const d = json.data ?? json;
+    state.students = uniqClean(d.students ?? []);
+    state.instructors = uniqClean(d.instructors ?? []);
+    state.tasks = uniqClean(d.tasks ?? []);
+    state.targets = d.targets ?? {};
+    state.reinforcers = uniqClean(d.reinforcers ?? []);
+    state.records = (d.records ?? []).map(r=>{
+      const {promptType, promptKind, ...rest} = r || {};
+      return rest;
+    });
+    state.profiles = d.profiles ?? {};
+    saveJSON(LS.students, state.students);
+    saveJSON(LS.instructors, state.instructors);
+    saveJSON(LS.tasks, state.tasks);
+    saveJSON(LS.targets, state.targets);
+    saveJSON(LS.reinforcers, state.reinforcers);
+    saveJSON(LS.records, state.records);
+    saveJSON(LS.profiles, state.profiles);
+    document.getElementById("restoreMsg").textContent="✅ 復元しました";
+    setTimeout(()=>document.getElementById("restoreMsg").textContent="", 1800);
+    renderAll();
+  }catch(e){
+    document.getElementById("restoreMsg").textContent="❌ 復元に失敗しました（JSON形式を確認してください）";
+  }
+});
+
+document.getElementById("btnReset").addEventListener("click", ()=>{
+  if(!confirm("全データを初期化します。よろしいですか？")) return;
+  Object.values(LS).forEach(k=>localStorage.removeItem(k));
+  state = { students:[], instructors:[], tasks:[], targets:{}, reinforcers:[], records:[], profiles:{} };
+  currentTrials = [];
+  renderAll();
+});
+
+const profileStudentSel = document.getElementById("profileStudentSel");
+const profileGrade = document.getElementById("profileGrade");
+const profileTags = document.getElementById("profileTags");
+const profileMemo = document.getElementById("profileMemo");
+const profileMsg = document.getElementById("profileMsg");
+
+document.getElementById("btnSaveProfile").addEventListener("click", ()=>{
+  const s = profileStudentSel.value;
+  if(!s){ profileMsg.textContent="⚠️ 生徒を選択してください"; return; }
+  state.profiles[s] = { grade: profileGrade.value.trim(), tags: profileTags.value.trim(), memo: profileMemo.value.trim() };
+  saveJSON(LS.profiles, state.profiles);
+  profileMsg.textContent="✅ 保存しました";
+  setTimeout(()=>profileMsg.textContent="", 1400);
+  renderStudentTable();
+});
+
+document.getElementById("btnClearProfile").addEventListener("click", ()=>{ profileGrade.value=""; profileTags.value=""; profileMemo.value=""; });
+
+profileStudentSel.addEventListener("change", ()=>{
+  const s = profileStudentSel.value;
+  const p = state.profiles[s] ?? {grade:"",tags:"",memo:""};
+  profileGrade.value = p.grade ?? "";
+  profileTags.value = p.tags ?? "";
+  profileMemo.value = p.memo ?? "";
+});
+
+const studentTableFilter = document.getElementById("studentTableFilter");
+studentTableFilter.addEventListener("change", renderStudentTable);
+
+function renderStudentList(){
+  setOptions(profileStudentSel, state.students, "生徒を選択");
+  setOptions(studentTableFilter, ["すべての生徒", ...state.students], "すべての生徒");
+  if(studentTableFilter.value==="") studentTableFilter.value="すべての生徒";
+  renderStudentTable();
+}
+
+function renderStudentTable(){
+  const tb = document.getElementById("studentTableBody");
+  const filter = studentTableFilter.value;
+  const list = filter && filter!=="すべての生徒" ? [filter] : state.students;
+  if(!list.length){
+    tb.innerHTML = `<tr><td colspan="4" class="muted">生徒を登録すると表示されます。</td></tr>`;
+    return;
+  }
+  tb.innerHTML = list.map(s=>{
+    const p = state.profiles[s] ?? {};
+    return `<tr>
+      <td><button class="btn small" type="button" onclick="jumpToProfile('${escapeAttr(s)}')">${escapeHtml(s)}</button></td>
+      <td>${escapeHtml(p.grade ?? "")}</td>
+      <td>${escapeHtml(p.tags ?? "")}</td>
+      <td>${escapeHtml(p.memo ?? "")}</td>
+    </tr>`;
+  }).join("");
+}
+window.jumpToProfile = (student)=>{ showView("studentlist"); profileStudentSel.value = student; profileStudentSel.dispatchEvent(new Event("change")); };
+
+function renderHome(){
+  document.getElementById("kpiStudents").textContent = state.students.length;
+  document.getElementById("kpiRecords").textContent = state.records.length;
+const wrap = document.getElementById("latestByStudent");
+  if(!state.records.length){ wrap.textContent = "まだABA（DTT）記録がありません。"; return; }
+  const latest = {};
+  for(const r of state.records){ if(!latest[r.student]) latest[r.student]=r; }
+  wrap.innerHTML = Object.values(latest).slice(0,30).map(r=>{
+    const {rate} = calcRate(r.trials||[]);
+    return `<div class="latestCard">
+      <div class="latestCardHeader">
+        <div class="pill">${escapeHtml(r.student)}</div>
+        <div class="latestCardMeta">${fmtDT(r.sessionAt)}</div>
+      </div>
+      <div class="latestCardLine">${escapeHtml(r.task)} / ${escapeHtml(r.target)}（SD：${r.sd?escapeHtml(r.sd):"未設定"}）</div>
+      <div style="margin-top:6px">
+        <span class="pill good">成功率 ${rate}%</span>
+        <span class="pill">回数 ${(r.trials||[]).length}</span>
+        <span class="pill">講師 ${escapeHtml(r.instructor)}</span>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+const fStudent = document.getElementById("fStudent");
+const fTask = document.getElementById("fTask");
+const fTarget = document.getElementById("fTarget");
+[fStudent,fTask,fTarget].forEach(el=>el.addEventListener("change", renderHistory));
+
+function renderHistory(){
+  setOptions(fStudent, ["すべて", ...state.students], "すべて");
+  setOptions(fTask, ["すべて", ...state.tasks], "すべて");
+  const taskVal = fTask.value && fTask.value!=="すべて" ? fTask.value : "";
+  const targets = taskVal ? getTargetsForTask(taskVal).map(x=>x.name) : Object.values(state.targets).flat().map(x=>x.name);
+  setOptions(fTarget, ["すべて", ...uniqClean(targets)], "すべて");
+  if(!fStudent.value) fStudent.value="すべて";
+  if(!fTask.value) fTask.value="すべて";
+  if(!fTarget.value) fTarget.value="すべて";
+  const filtered = getFilteredRecords();
+  renderRecordsTable(filtered);
+  drawChart(filtered);
+  renderAnalysis(filtered);
+}
+
+function getFilteredRecords(){
+  const s = fStudent.value, t = fTask.value, g = fTarget.value;
+  return state.records.filter(r=>{
+    if(s && s!=="すべて" && r.student!==s) return false;
+    if(t && t!=="すべて" && r.task!==t) return false;
+    if(g && g!=="すべて" && r.target!==g) return false;
+    return true;
+  }).slice().reverse();
+}
+
+function fmtDT(iso){
+  try{
+    const d = new Date(iso);
+    const pad = n=>String(n).padStart(2,"0");
+    return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }catch(e){ return iso; }
+}
+
+function renderSeqGrid(trials){
+  const t = (trials||[]);
+  const showN = 10;
+  const seqStr = t.join("");
+  const cells = Array.from({length: showN}).map((_,i)=>{
+    const v = t[i] ?? "";
+    const cls = v==="+" ? "plus" : v==="-" ? "minus" : v==="P" ? "p" : "empty";
+    const label = v ? (v==="P" ? "P" : v) : "·";
+    return `<div class="seqCell"><div class="seqIdx">${i+1}</div><div class="seqMark ${cls}">${label}</div></div>`;
+  }).join("");
+  const more = t.length > showN ? `<div class="muted" style="margin-top:6px">11回目以降：${escapeHtml(t.slice(showN).join(""))}</div>` : "";
+  return `<div title="${escapeAttr(seqStr)}"><div class="seqGrid">${cells}</div>${more}</div>`;
+}
+
+function renderRecordsTable(list){
+  const tb = document.getElementById("recordsTbody");
+  if(!list.length){ tb.innerHTML = `<tr><td colspan="8" class="muted">まだデータがありません。</td></tr>`; return; }
+  tb.innerHTML = list.slice().reverse().map(r=>{
+    const {rate} = calcRate(r.trials||[]);
+    const seqHtml = renderSeqGrid(r.trials||[]);
+    return `<tr>
+      <td>${escapeHtml(fmtDT(r.sessionAt))}</td>
+      <td>${escapeHtml(r.student)}</td>
+      <td>${escapeHtml(r.task)}</td>
+      <td>${escapeHtml(r.target)}</td>
+      <td class="right">${rate}%</td>
+      <td style="min-width:280px; max-width:520px;">${seqHtml}</td>
+      <td style="max-width:220px; white-space:pre-wrap">${escapeHtml(r.memo||"")}</td>
+      <td class="right"><button class="btn small bad" type="button" onclick="deleteRecord('${escapeAttr(r.id)}')">削除</button></td>
+    </tr>`;
+  }).join("");
+}
+window.deleteRecord = (id)=>{
+  if(!confirm("この記録を削除しますか？")) return;
+  state.records = state.records.filter(r=>r.id!==id);
+  saveJSON(LS.records, state.records);
+  renderAll();
+};
+
+document.getElementById("btnExportCSV").addEventListener("click", ()=>{
+  const list = getFilteredRecords();
+  const msg = document.getElementById("exportMsg");
+  if(!list.length){ msg.textContent="⚠️ 出力するデータがありません"; return; }
+  const rows = [["sessionAt","student","task","target","sd","instructor","goal","trialCount","plusCount","successRate","reinforcers","trials","memo"]];
+  list.forEach(r=>{
+    const {rate, plus, total} = calcRate(r.trials||[]);
+    rows.push([r.sessionAt,r.student,r.task,r.target,r.sd||"",r.instructor,r.goal??"",total,plus,rate,(r.reinforcers||[]).join("|"),(r.trials||[]).join(""),(r.memo||"").replace(/\\r?\\n/g," ")]);
+  });
+  const csv = rows.map(cols=>cols.map(c=>{
+    const s = String(c ?? "");
+    return /[",\\n]/.test(s) ? `"${s.replaceAll('"','""')}"` : s;
+  }).join(",")).join("\\n");
+  const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");
+  const stamp = new Date().toISOString().slice(0,19).replace(/[:T]/g,"-");
+  a.href=URL.createObjectURL(blob);
+  a.download=`DTT_records_${stamp}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  msg.textContent="✅ CSVを出力しました";
+  setTimeout(()=>msg.textContent="", 1600);
+});
+document.getElementById("btnPrint").addEventListener("click", ()=> window.print());
+
+function drawChart(list){
+  const canvas = document.getElementById("chart");
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(!list.length){
+    ctx.font = "14px sans-serif";
+    ctx.fillStyle = "rgba(255,255,255,.65)";
+    ctx.fillText("データがありません", 20, 40);
+    return;
+  }
+  const points = list.map(r=>calcRate(r.trials||[]).rate);
+  const padL = 44, padR = 12, padT = 18, padB = 28;
+  const w = canvas.width - padL - padR;
+  const h = canvas.height - padT - padB;
+
+  ctx.strokeStyle = "rgba(255,255,255,.08)";
+  ctx.lineWidth = 1;
+  for(let i=0;i<=5;i++){
+    const y = padT + (h*i/5);
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(padL+w,y); ctx.stroke();
+  }
+  ctx.fillStyle = "rgba(17,24,39,.70)";
+  ctx.font = "11px sans-serif";
+  for(let i=0;i<=5;i++){
+    const v = 100 - 100*i/5;
+    const y = padT + (h*i/5);
+    ctx.fillText(`${Math.round(v)}%`, 10, y+4);
+  }
+  ctx.strokeStyle = "rgba(90,200,250,.9)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  points.forEach((p,i)=>{
+    const x = padL + (w*(points.length===1?0.5:i/(points.length-1)));
+    const y = padT + (h*(1 - p/100));
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+  // points + value labels
+  ctx.fillStyle = "rgba(37,99,235,.95)";
+  points.forEach((p,i)=>{
+    const x = padL + (w*(points.length===1?0.5:i/(points.length-1)));
+    const y = padT + (h*(1 - p/100));
+    ctx.beginPath(); ctx.arc(x,y,3.2,0,Math.PI*2); ctx.fill();
+
+    // label (avoid overlapping too much by alternating vertical offset)
+    const label = `${p}%`;
+    ctx.font = "11px sans-serif";
+    ctx.fillStyle = "rgba(17,24,39,.85)";
+    const tw = ctx.measureText(label).width;
+    const dy = (i % 2 === 0) ? -10 : 16;
+    let lx = x - tw/2;
+    lx = Math.max(padL, Math.min(padL + w - tw, lx));
+    let ly = y + dy;
+    ly = Math.max(padT + 10, Math.min(padT + h - 4, ly));
+    ctx.fillText(label, lx, ly);
+    ctx.fillStyle = "rgba(37,99,235,.95)";
+  });
+  const first = fmtDT(list[0].sessionAt);
+  const last = fmtDT(list[list.length-1].sessionAt);
+  ctx.fillStyle = "rgba(255,255,255,.65)";
+  ctx.fillText(first, padL, canvas.height-10);
+  const tw = ctx.measureText(last).width;
+  ctx.fillText(last, padL+w-tw, canvas.height-10);
+}
+
+function renderAnalysis(list){
+  const el = document.getElementById("analysis");
+  if(!list.length){ el.textContent = "まだデータがありません。"; return; }
+  const missCounts = new Map();
+  list.forEach(r=>{
+    (r.trials||[]).forEach((t,idx)=>{ if(t==="-" ){ const k=idx+1; missCounts.set(k,(missCounts.get(k)||0)+1); } });
+  });
+  const sorted = [...missCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5);
+  if(!sorted.length){ el.innerHTML = `このフィルタ条件では「－」がありません（全て成功/またはPのみ）。`; return; }
+  el.innerHTML = `<div class="muted">「－」が出やすい回（上位）</div><div style="margin-top:8px">${sorted.map(([idx,c])=>`<span class="pill bad">${idx}回目：${c}回</span>`).join(" ")}</div>`;
+}
+
+function renderAll(){
+  saveJSON(LS.students, state.students);
+  saveJSON(LS.instructors, state.instructors);
+  saveJSON(LS.tasks, state.tasks);
+  saveJSON(LS.targets, state.targets);
+  saveJSON(LS.reinforcers, state.reinforcers);
+  saveJSON(LS.records, state.records);
+  saveJSON(LS.profiles, state.profiles);
+  const active = tabs.find(t=>t.classList.contains("active"))?.dataset.view ?? "home";
+  showView(active);
+}
+
+function escapeHtml(str){
+  return String(str ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;");
+}
+function escapeAttr(str){ return escapeHtml(str).replaceAll('"',"&quot;"); }
+
+sessionTime.value = nowLocalDT();
+renderAll();
+</script>
+</body>
+</html>
